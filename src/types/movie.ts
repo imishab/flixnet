@@ -1,20 +1,26 @@
 export interface Movie {
-  id: number;
-  original_title: string;
-  title?: string;
+  id: string | number;
+  title: string;
+  year?: string;
+  type?: string;
+  poster?: string;
+  // Legacy TMDB fields for backward compatibility
+  original_title?: string;
   name?: string;
-  poster_path: string | null;
-  backdrop_path: string | null;
-  overview: string;
-  release_date: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  overview?: string;
+  release_date?: string;
   first_air_date?: string;
-  vote_average: number;
-  vote_count: number;
-  popularity: number;
-  adult: boolean;
-  video: boolean;
-  genre_ids: number[];
-  original_language: string;
+  vote_average?: number;
+  imdbRating?:any;
+  vote_count?: number;
+  popularity?: number;
+  adult?: boolean;
+
+  video?: boolean;
+  genre_ids?: number[];
+  original_language?: string;
   original_name?: string;
 }
 
@@ -31,4 +37,4 @@ export interface ApiResponse<T> {
   isLoading?: boolean;
 }
 
-export type MovieCategory = 'Popular Movies' | 'Now Playing' | 'Top Rated' | 'Upcoming';
+export type MovieCategory = 'Movies' | 'Series' | 'Episodes';

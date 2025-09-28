@@ -14,14 +14,14 @@ const Home = () => {
   const [searchMovies] = useSearchMoviesMutation();
 
   const popularMovies: MovieCategory[] = [
-    'Popular Movies',
-    'Now Playing',
-    'Top Rated',
-    'Upcoming',
+    'Movies',
+    'Series',
+    'Episodes',
+    // 'Upcoming',
   ];
 
   const handleCategoryClick = (category: MovieCategory) => {
-    router.push(`/results?category=${encodeURIComponent(category)}`);
+    router.push(`/results?type=${encodeURIComponent(category)}`);
   };
 
   const handleSearch = async (e: React.FormEvent) => {
@@ -67,8 +67,7 @@ const Home = () => {
         </div>
 
         {/* Popular movies buttons grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-w-2xl mx-auto">
-          {/* First row - 4 buttons */}
+        {/* <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-w-2xl mx-auto">
           {popularMovies.slice(0, 4).map((movie, index) => (
             <Button
               key={`top-${index}`}
@@ -79,7 +78,7 @@ const Home = () => {
               {movie}
             </Button>
           ))}
-        </div>
+        </div> */}
       </div>
 
      

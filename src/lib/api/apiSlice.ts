@@ -61,10 +61,20 @@ export const api = createApi({
     }),
 
     searchMovies: builder.mutation({
-      query: (query) => ({
-        url: `/search-movie?query=${encodeURIComponent(query)}`,
-        method: 'GET',
-      }),
+      query: ({ query, type, page = 1 }) => {
+        const params = new URLSearchParams();
+        if (query) params.append('query', query);
+        if (type) params.append('type', type);
+        params.append('page', page.toString());
+        
+        const url = `/search?${params.toString()}`;
+        console.log('API URL being called:', url);
+        
+        return {
+          url,
+          method: 'GET',
+        };
+      },
       invalidatesTags: ['Movie'],
     }),
 

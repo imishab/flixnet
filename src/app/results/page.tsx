@@ -5,10 +5,6 @@ import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { 
-  useNowPlayingMoviesMutation,
-  usePopularMoviesMutation,
-  useTopRatedMoviesMutation,
-  useUpcomingMoviesMutation,
   useSearchMoviesMutation
 } from '@/lib/api/apiSlice';
 import { Movie, MovieCategory, MovieResponse } from '@/types/movie';
@@ -16,7 +12,7 @@ import { Movie, MovieCategory, MovieResponse } from '@/types/movie';
 const ResultsPage = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const category = searchParams.get('category') as MovieCategory | null;
+  const type = searchParams.get('type') as MovieCategory | null;
   const searchQuery = searchParams.get('query');
   
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -24,17 +20,14 @@ const ResultsPage = () => {
   const [error, setError] = useState<string | null>(null);
 
   // API mutations
-  const [getNowPlaying] = useNowPlayingMoviesMutation();
-  const [getPopular] = usePopularMoviesMutation();
-  const [getTopRated] = useTopRatedMoviesMutation();
-  const [getUpcoming] = useUpcomingMoviesMutation();
   const [searchMovies] = useSearchMoviesMutation();
 
-  const categoryMap: Record<MovieCategory, { api: (arg?: any) => Promise<any>, title: string }> = {
-    'Popular Movies': { api: getPopular, title: 'Popular Movies' },
-    'Now Playing': { api: getNowPlaying, title: 'Now Playing' },
-    'Top Rated': { api: getTopRated, title: 'Top Rated Movies' },
-    'Upcoming': { api: getUpcoming, title: 'Upcoming Movies' }
+  console.log("Move0------- : ", searchMovies)
+
+  const typeMap: Record<MovieCategory, string> = {
+    'Movies': 'Movies',
+    'Series': 'Series', 
+    'Episodes': 'Episodes'
   };
 
   useEffect(() => {
@@ -43,18 +36,25 @@ const ResultsPage = () => {
         setLoading(true);
         let response;
 
-        // Check if it's a search query or category
+        // Check if it's a search query or type
         if (searchQuery) {
-          response = await searchMovies(searchQuery);
-        } else if (category && categoryMap[category]) {
-          response = await categoryMap[category].api({});
+          response = await searchMovies({ query: searchQuery, page: 1 });
+        } else if (type && typeMap[type]) {
+          // For category browsing, try different approaches
+          try {
+            // First try with a generic search term
+            const searchTerm = type === 'Movies' ? 'action' : type === 'Series' ? 'drama' : 'comedy';
+            response = await searchMovies({ query: searchTerm, type: typeMap[type], page: 1 });
+          } catch (error) {
+            // If that fails, try with empty query (some APIs might handle this differently)
+            response = await searchMovies({ query: '', type: typeMap[type], page: 1 });
+          }
         } else {
-          setError('Invalid category or search query');
+          setError('Invalid type or search query');
           setLoading(false);
           return;
         }
         
-        console.log('API Response:', response); // Debug log
         
         // Handle different possible response structures
         let moviesData: Movie[] = [];
@@ -66,9 +66,11 @@ const ResultsPage = () => {
             moviesData = response.data.results as Movie[];
           } else if (response.data.movies && Array.isArray(response.data.movies)) {
             moviesData = response.data.movies as Movie[];
+          } else if (response.data.data && Array.isArray(response.data.data)) {
+            moviesData = response.data.data as Movie[];
           } else {
-            console.log('Unexpected data structure:', response.data);
-            setError('Unexpected data structure from API');
+           
+            setError(`Unexpected data structure from API. Available keys: ${Object.keys(response.data).join(', ')}`);
             return;
           }
         } else {
@@ -77,16 +79,27 @@ const ResultsPage = () => {
         }
         
         setMovies(moviesData);
-      } catch (err) {
-        setError('Error fetching movies');
-        console.error('Error:', err);
+      } catch (err: any) {
+        
+        // Handle specific error cases
+        if (err?.data?.error) {
+          setError(`API Error: ${err.data.error}`);
+        } else if (err?.status === 400) {
+          setError('Bad request - please check your search parameters');
+        } else if (err?.status === 404) {
+          setError('API endpoint not found');
+        } else if (err?.status === 500) {
+          setError('Server error - please try again later');
+        } else {
+          setError('Error fetching movies');
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchMovies();
-  }, [category, searchQuery, searchMovies]);
+  }, [type, searchQuery, searchMovies]);
 
   const handleBack = () => {
     router.push('/');
@@ -144,8 +157,8 @@ const ResultsPage = () => {
               <h1 className="text-4xl font-bold text-white mb-2">
                 {searchQuery 
                   ? `Search Results for "${searchQuery}"` 
-                  : category 
-                    ? categoryMap[category]?.title || 'Movies' 
+                  : type 
+                    ? `${type}` 
                     : 'Movies'
                 }
               </h1>
@@ -171,22 +184,22 @@ const ResultsPage = () => {
               >
                 <div className="aspect-[2/3] relative overflow-hidden rounded-t-lg bg-zinc-900">
                   <img
-                    src={movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : '/images/logo.png'}
-                    alt={movie.original_title || 'Movie Poster'}
+                    src={movie.poster || '/images/noimg.png'}
+                    alt={movie.title || 'Movie Poster'}
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/images/logo.png';
+                      (e.target as HTMLImageElement).src = '/images/noimg.png';
                     }}
                   />
                 </div>
                 <div className="px-4 py-1 -mt-2">
                   <h3 className="text-white font-semibold text-sm mb-2 line-clamp-2">
-                    {movie.original_title || 'Untitled'}
+                    {movie.title || 'Untitled'}
                   </h3>
                   <div className="flex items-center justify-between text-xs text-gray-400 mb-4">
-                    <span>{movie.release_date ? new Date(movie.release_date).getFullYear() : 'N/A'}</span>
+                    <span>{movie.year || (movie.release_date ? new Date(movie.release_date).getFullYear() : 'N/A')}</span>
                     <span className="flex items-center">
-                      ⭐ {movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}
+                      ⭐ {movie.imdbRating ? movie.imdbRating.toFixed(1) : 'N/A'}
                     </span>
                   </div>
                 </div>
